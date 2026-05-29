@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calorie PWA — Mockup</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+    background: #1a1a1a;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    gap: 24px;
+  }
+  h1 { color: #888; font-size: 14px; font-weight: 500; letter-spacing: 0.5px; text-transform: uppercase; }
+  .frames { display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; }
+  .phone {
+    width: 375px;
+    height: 780px;
+    background: #0a0a0a;
+    border-radius: 44px;
+    border: 8px solid #222;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    display: flex;
+    flex-direction: column;
+  }
+  .notch {
+    position: absolute;
+    top: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 120px; height: 28px;
+    background: #000;
+    border-radius: 0 0 18px 18px;
+    z-index: 10;
+  }
+  .status-bar {
+    height: 44px;
+    padding: 0 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .screen-label {
+    position: absolute;
+    bottom: -32px; left: 0; right: 0;
+    text-align: center;
+    color: #666;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    color: white;
+    padding: 8px 20px 20px;
+    display: flex;
+    flex-direction: column;
+  }
+  .content::-webkit-scrollbar { display: none; }
+
+  /* SCREEN 1: HOME */
+  .header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+  .date { color: #888; font-size: 14px; font-weight: 500; }
+  .icon-btn {
+    width: 36px; height: 36px;
+    background: #1f1f1f;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #aaa;
+    font-size: 18px;
+  }
+  .counter-card {
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    border-radius: 24px;
+    padding: 28px 24px;
+    margin-bottom: 20px;
+  }
+  .counter-label { color: #8b9dc3; font-size: 13px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+  .counter-big {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .kcal-used { font-size: 52px; font-weight: 700; color: white; line-height: 1; }
+  .kcal-limit { font-size: 22px; color: #6b7a99; font-weight: 500; }
+  .remaining { color: #4ade80; font-size: 14px; font-weight: 600; margin-top: 8px; }
+  .progress {
+    height: 8px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 4px;
+    margin-top: 16px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 60%;
+    background: linear-gradient(90deg, #4ade80, #22d3ee);
+    border-radius: 4px;
+  }
+  .macros {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .macro {
+    background: #161616;
+    border-radius: 16px;
+    padding: 14px 12px;
+  }
+  .macro-label { color: #888; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+  .macro-value { color: white; font-size: 18px; font-weight: 700; margin-top: 4px; }
+  .macro-target { color: #555; font-size: 11px; font-weight: 500; }
+  .macro-bar {
+    height: 3px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 2px;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+  .macro-bar-fill { height: 100%; border-radius: 2px; }
+  .meals-label {
+    color: #888;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 12px;
+  }
+  .meal {
+    background: #161616;
+    border-radius: 16px;
+    padding: 14px 16px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .meal-info { flex: 1; min-width: 0; }
+  .meal-name { color: white; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meal-meta { color: #666; font-size: 12px; margin-top: 2px; }
+  .meal-kcal { color: #4ade80; font-size: 16px; font-weight: 700; white-space: nowrap; margin-left: 12px; }
+  .confidence-low { color: #fbbf24; }
+  .mic-area {
+    margin-top: auto;
+    padding-top: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .mic-btn {
+    width: 88px; height: 88px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #4ade80, #22d3ee);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 24px rgba(74, 222, 128, 0.3);
+    color: #0a0a0a;
+    font-size: 36px;
+  }
+  .mic-hint { color: #666; font-size: 12px; }
+
+  /* SCREEN 2: RECORDING */
+  .recording-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 10, 10, 0.96);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 28px;
+    z-index: 5;
+  }
+  .pulse {
+    width: 160px; height: 160px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #ef4444, #f97316);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 56px;
+    color: white;
+    box-shadow: 0 0 0 12px rgba(239, 68, 68, 0.15), 0 0 0 28px rgba(239, 68, 68, 0.08);
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0.15), 0 0 0 28px rgba(239, 68, 68, 0.08); }
+    50% { box-shadow: 0 0 0 18px rgba(239, 68, 68, 0.2), 0 0 0 36px rgba(239, 68, 68, 0.1); }
+  }
+  .recording-timer { color: white; font-size: 32px; font-weight: 700; margin-top: 32px; font-variant-numeric: tabular-nums; }
+  .recording-status { color: #888; font-size: 14px; margin-top: 4px; }
+  .live-transcript {
+    background: #161616;
+    border-radius: 16px;
+    padding: 18px;
+    margin-top: 32px;
+    width: 100%;
+    color: #ddd;
+    font-size: 15px;
+    line-height: 1.5;
+    min-height: 80px;
+  }
+  .transcript-cursor { color: #4ade80; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .stop-btn {
+    margin-top: 32px;
+    padding: 16px 48px;
+    background: white;
+    color: #0a0a0a;
+    border-radius: 100px;
+    font-weight: 700;
+    font-size: 16px;
+  }
+
+  /* SCREEN 3: HISTORY */
+  .nav-tabs {
+    display: flex;
+    background: #161616;
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 20px;
+  }
+  .nav-tab {
+    flex: 1;
+    text-align: center;
+    padding: 10px;
+    color: #888;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 8px;
+  }
+  .nav-tab.active { background: #2a2a2a; color: white; }
+  .day-card {
+    background: #161616;
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .day-info { flex: 1; }
+  .day-date { color: white; font-size: 15px; font-weight: 600; }
+  .day-meta { color: #666; font-size: 12px; margin-top: 2px; }
+  .day-kcal-wrap { text-align: right; }
+  .day-kcal { font-size: 18px; font-weight: 700; }
+  .day-kcal.under { color: #4ade80; }
+  .day-kcal.over { color: #ef4444; }
+  .day-kcal-label { color: #555; font-size: 11px; }
+
+  /* SCREEN 4: SETTINGS */
+  .settings-section { margin-bottom: 24px; }
+  .settings-label {
+    color: #888;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+    padding: 0 4px;
+  }
+  .settings-card {
+    background: #161616;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .settings-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px;
+    border-bottom: 1px solid #222;
+  }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-row-title { color: white; font-size: 15px; }
+  .settings-row-value { color: #666; font-size: 14px; }
+  .input-stub {
+    background: #1f1f1f;
+    border-radius: 8px;
+    padding: 8px 12px;
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+    min-width: 80px;
+    text-align: right;
+  }
+  .export-btn {
+    width: 100%;
+    background: #1f1f1f;
+    color: white;
+    padding: 14px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+    margin-top: 8px;
+  }
+
+  /* Bottom nav */
+  .bottom-nav {
+    display: flex;
+    border-top: 1px solid #222;
+    padding: 8px 0 20px;
+    background: #0a0a0a;
+    flex-shrink: 0;
+  }
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    color: #555;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 8px;
+  }
+  .nav-item.active { color: #4ade80; }
+  .nav-icon { font-size: 22px; }
+
+  .legend {
+    max-width: 800px;
+    color: #aaa;
+    font-size: 14px;
+    line-height: 1.6;
+    background: #0a0a0a;
+    padding: 20px;
+    border-radius: 16px;
+    border: 1px solid #222;
+  }
+  .legend h2 { color: white; font-size: 16px; margin-bottom: 12px; }
+  .legend ul { padding-left: 20px; }
+  .legend li { margin-bottom: 6px; }
+  .legend code { background: #1f1f1f; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<h1>Calorie PWA — Mockup UI (375×780, iPhone-ish)</h1>
+
+<div class="frames">
+
+  <!-- SCREEN 1: HOME -->
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="status-bar">
+      <span>9:41</span>
+      <span>●●● 5G ▮</span>
+    </div>
+    <div class="content">
+      <div class="header-row">
+        <div class="date">Czwartek, 28 maja</div>
+        <div class="icon-btn">⚙</div>
+      </div>
+
+      <div class="counter-card">
+        <div class="counter-label">Zostało na dziś</div>
+        <div class="counter-big">
+          <span class="kcal-used">950</span>
+          <span class="kcal-limit">/ 2400 kcal</span>
+        </div>
+        <div class="remaining">+1450 kcal do limitu</div>
+        <div class="progress"><div class="progress-fill"></div></div>
+      </div>
+
+      <div class="macros">
+        <div class="macro">
+          <div class="macro-label">Białko</div>
+          <div class="macro-value">62<span style="color:#555;font-size:12px;font-weight:500"> g</span></div>
+          <div class="macro-target">/ 150 g</div>
+          <div class="macro-bar"><div class="macro-bar-fill" style="width:41%;background:#ef4444"></div></div>
+        </div>
+        <div class="macro">
+          <div class="macro-label">Węgle</div>
+          <div class="macro-value">98<span style="color:#555;font-size:12px;font-weight:500"> g</span></div>
+          <div class="macro-target">/ 260 g</div>
+          <div class="macro-bar"><div class="macro-bar-fill" style="width:38%;background:#fbbf24"></div></div>
+        </div>
+        <div class="macro">
+          <div class="macro-label">Tłuszcz</div>
+          <div class="macro-value">35<span style="color:#555;font-size:12px;font-weight:500"> g</span></div>
+          <div class="macro-target">/ 80 g</div>
+          <div class="macro-bar"><div class="macro-bar-fill" style="width:43%;background:#22d3ee"></div></div>
+        </div>
+      </div>
+
+      <div class="meals-label">Dzisiejsze posiłki · 3</div>
+
+      <div class="meal">
+        <div class="meal-info">
+          <div class="meal-name">Owsianka z bananem i orzechami</div>
+          <div class="meal-meta">8:15 · ~250 g</div>
+        </div>
+        <div class="meal-kcal">420</div>
+      </div>
+
+      <div class="meal">
+        <div class="meal-info">
+          <div class="meal-name">Kurczak z ryżem i brokułem</div>
+          <div class="meal-meta">13:40 · ~400 g</div>
+        </div>
+        <div class="meal-kcal">530</div>
+      </div>
+
+      <div class="meal">
+        <div class="meal-info">
+          <div class="meal-name">Kanapka z serem <span style="color:#fbbf24">⚠</span></div>
+          <div class="meal-meta confidence-low">16:20 · oszacowane, dotknij aby edytować</div>
+        </div>
+        <div class="meal-kcal confidence-low">~280</div>
+      </div>
+
+      <div class="mic-area">
+        <div class="mic-btn">🎤</div>
+        <div class="mic-hint">Dotknij, aby dodać posiłek</div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <div class="nav-item active"><span class="nav-icon">●</span><span>Dziś</span></div>
+      <div class="nav-item"><span class="nav-icon">▤</span><span>Historia</span></div>
+      <div class="nav-item"><span class="nav-icon">⚙</span><span>Ustawienia</span></div>
+    </div>
+    <div class="screen-label">1. Ekran główny</div>
+  </div>
+
+  <!-- SCREEN 2: RECORDING -->
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="status-bar">
+      <span>9:41</span>
+      <span>●●● 5G ▮</span>
+    </div>
+    <div class="content" style="position:relative;">
+      <div class="recording-overlay">
+        <div class="pulse">🎤</div>
+        <div class="recording-timer">00:07</div>
+        <div class="recording-status">Słucham…</div>
+        <div class="live-transcript">
+          Zjadłem na obiad makaron spaghetti z sosem bolońskim, około trzystu gramów<span class="transcript-cursor">▎</span>
+        </div>
+        <div class="stop-btn">■  Koniec</div>
+      </div>
+    </div>
+    <div class="screen-label">2. Nagrywanie</div>
+  </div>
+
+  <!-- SCREEN 3: HISTORY -->
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="status-bar">
+      <span>9:41</span>
+      <span>●●● 5G ▮</span>
+    </div>
+    <div class="content">
+      <div class="header-row">
+        <div class="date" style="font-size:20px;color:white;font-weight:700">Historia</div>
+        <div class="icon-btn">📅</div>
+      </div>
+
+      <div class="nav-tabs">
+        <div class="nav-tab">7 dni</div>
+        <div class="nav-tab active">30 dni</div>
+        <div class="nav-tab">Wszystko</div>
+      </div>
+
+      <div style="background:#161616;border-radius:16px;padding:20px;margin-bottom:20px">
+        <div style="color:#888;font-size:12px;font-weight:600;text-transform:uppercase">Średnia z 30 dni</div>
+        <div style="color:white;font-size:32px;font-weight:700;margin-top:6px">2180 <span style="color:#666;font-size:16px">kcal/dzień</span></div>
+        <div style="color:#4ade80;font-size:13px;font-weight:600;margin-top:4px">−220 vs limit · trzymasz cel</div>
+      </div>
+
+      <div class="day-card">
+        <div class="day-info">
+          <div class="day-date">Środa, 27 maja</div>
+          <div class="day-meta">4 posiłki · 145 g białka</div>
+        </div>
+        <div class="day-kcal-wrap">
+          <div class="day-kcal under">2310</div>
+          <div class="day-kcal-label">/ 2400</div>
+        </div>
+      </div>
+      <div class="day-card">
+        <div class="day-info">
+          <div class="day-date">Wtorek, 26 maja</div>
+          <div class="day-meta">5 posiłków · 168 g białka</div>
+        </div>
+        <div class="day-kcal-wrap">
+          <div class="day-kcal over">2580</div>
+          <div class="day-kcal-label">/ 2400</div>
+        </div>
+      </div>
+      <div class="day-card">
+        <div class="day-info">
+          <div class="day-date">Poniedziałek, 25 maja</div>
+          <div class="day-meta">3 posiłki · 130 g białka</div>
+        </div>
+        <div class="day-kcal-wrap">
+          <div class="day-kcal under">1980</div>
+          <div class="day-kcal-label">/ 2400</div>
+        </div>
+      </div>
+      <div class="day-card">
+        <div class="day-info">
+          <div class="day-date">Niedziela, 24 maja</div>
+          <div class="day-meta">4 posiłki · 142 g białka</div>
+        </div>
+        <div class="day-kcal-wrap">
+          <div class="day-kcal under">2150</div>
+          <div class="day-kcal-label">/ 2400</div>
+        </div>
+      </div>
+      <div class="day-card">
+        <div class="day-info">
+          <div class="day-date">Sobota, 23 maja</div>
+          <div class="day-meta">6 posiłków · 175 g białka</div>
+        </div>
+        <div class="day-kcal-wrap">
+          <div class="day-kcal over">2720</div>
+          <div class="day-kcal-label">/ 2400</div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <div class="nav-item"><span class="nav-icon">●</span><span>Dziś</span></div>
+      <div class="nav-item active"><span class="nav-icon">▤</span><span>Historia</span></div>
+      <div class="nav-item"><span class="nav-icon">⚙</span><span>Ustawienia</span></div>
+    </div>
+    <div class="screen-label">3. Historia</div>
+  </div>
+
+  <!-- SCREEN 4: SETTINGS -->
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="status-bar">
+      <span>9:41</span>
+      <span>●●● 5G ▮</span>
+    </div>
+    <div class="content">
+      <div class="header-row">
+        <div class="date" style="font-size:20px;color:white;font-weight:700">Ustawienia</div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-label">Cel dzienny</div>
+        <div class="settings-card">
+          <div class="settings-row">
+            <span class="settings-row-title">Kalorie</span>
+            <span class="input-stub">2400 kcal</span>
+          </div>
+          <div class="settings-row">
+            <span class="settings-row-title">Białko</span>
+            <span class="input-stub">150 g</span>
+          </div>
+          <div class="settings-row">
+            <span class="settings-row-title">Węgle</span>
+            <span class="input-stub">260 g</span>
+          </div>
+          <div class="settings-row">
+            <span class="settings-row-title">Tłuszcz</span>
+            <span class="input-stub">80 g</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-label">Claude API</div>
+        <div class="settings-card">
+          <div class="settings-row">
+            <span class="settings-row-title">Klucz API</span>
+            <span class="settings-row-value">sk-ant-…7xZ2</span>
+          </div>
+          <div class="settings-row">
+            <span class="settings-row-title">Model</span>
+            <span class="settings-row-value">Haiku 4.5</span>
+          </div>
+          <div class="settings-row">
+            <span class="settings-row-title">Język rozpoznawania</span>
+            <span class="settings-row-value">Polski</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-label">Dane</div>
+        <div class="settings-card">
+          <div class="settings-row">
+            <span class="settings-row-title">Posiłków zapisanych</span>
+            <span class="settings-row-value">127</span>
+          </div>
+          <div class="settings-row">
+            <span class="settings-row-title">Ostatni eksport</span>
+            <span class="settings-row-value">3 dni temu</span>
+          </div>
+        </div>
+        <div class="export-btn">⤓  Eksportuj JSON</div>
+        <div class="export-btn" style="background:transparent;border:1px solid #2a2a2a;color:#aaa;margin-top:8px">⤒  Importuj backup</div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-label">Niebezpieczne</div>
+        <div class="settings-card">
+          <div class="settings-row" style="color:#ef4444">
+            <span class="settings-row-title" style="color:#ef4444">Wyczyść wszystkie dane</span>
+            <span style="color:#ef4444">›</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <div class="nav-item"><span class="nav-icon">●</span><span>Dziś</span></div>
+      <div class="nav-item"><span class="nav-icon">▤</span><span>Historia</span></div>
+      <div class="nav-item active"><span class="nav-icon">⚙</span><span>Ustawienia</span></div>
+    </div>
+    <div class="screen-label">4. Ustawienia</div>
+  </div>
+
+</div>
+
+<div class="legend">
+  <h2>Co jest na mockupie</h2>
+  <ul>
+    <li><b>Ekran 1 (główny):</b> data, licznik <code>950 / 2400</code> z paskiem progress, 3 makra z osobnymi paskami, lista 3 dzisiejszych posiłków, wielki przycisk mikrofonu na dole. Ikona <span style="color:#fbbf24">⚠</span> przy "Kanapce" = niska pewność Claude'a, kcal na żółto, sygnał że trzeba dotknąć i potwierdzić porcję.</li>
+    <li><b>Ekran 2 (nagrywanie):</b> pełnoekranowy overlay z pulsującym mikrofonem, timerem, live transcriptem z Web Speech API i białym przyciskiem "Koniec". Dopiero po nim transcript leci do Claude'a.</li>
+    <li><b>Ekran 3 (historia):</b> przełącznik 7/30/wszystko, średnia z okresu, lista dni z kolorem (zielony = pod limitem, czerwony = nad). Tap w dzień → szczegóły dnia (do dorobienia).</li>
+    <li><b>Ekran 4 (ustawienia):</b> limity, klucz API zamaskowany, model, eksport/import JSON (backup na wypadek wyczyszczenia storage przez iOS), strefa "Niebezpieczne" z reset.</li>
+  </ul>
+  <h2 style="margin-top:16px">Co jeszcze do przemyślenia</h2>
+  <ul>
+    <li>Tap na posiłek z "⚠" → modal z sliderem porcji (np. 50–500 g) i przeliczeniem kcal lokalnie, bez ponownego callu do Claude.</li>
+    <li>Swipe w lewo na posiłku → usuń (UX iOS-owy).</li>
+    <li>Po dodaniu posiłku krótki haptyczny feedback + animacja licznika.</li>
+    <li>Stan offline → toast "brak sieci, posiłek zapisany lokalnie, prześlę gdy wróci" (kolejka).</li>
+    <li>Pierwsze uruchomienie → onboarding: wpisz limit + wklej klucz API + test mikrofonu.</li>
+  </ul>
+</div>
+
+</body>
+</html>

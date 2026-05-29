@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__starrocks__read_query",
+      "mcp__starrocks__table_overview",
+      "Bash(npm --version)",
+      "Bash(npm install *)",
+      "Bash(npm run *)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:5173/)",
+      "Bash(curl -s http://localhost:5173/manifest.webmanifest)",
+      "Bash(curl -s http://localhost:5173/src/main.tsx)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:5173/icon.svg)",
+      "Bash(pkill -f \"vite\")",
+      "Bash(mkdir -p /Users/rorzech/.claude/projects/-Users-rorzech-skills-folder-bez-nazwy/memory && ls /Users/rorzech/.claude/projects/-Users-rorzech-skills-folder-bez-nazwy/memory/)"
+    ]
+  }
+}
