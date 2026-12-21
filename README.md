@@ -6,6 +6,7 @@ Ty i żona macie ją na swoich telefonach i widzicie **ten sam plan**.
 - **Tydzień:** widok całego tygodnia. Każdy dzień ma śniadanie, obiad, kolację i przekąskę oraz sumę kcal dla każdej osoby.
 - **Przepisy:** wasza baza przepisów ze składnikami, krokami, kaloriami i makro oraz uwagami dla 3-latka.
 - **Asystent ✨:** napisz albo podyktuj np. *„weź z Cookidoo przepis na racuchy z jabłkami i dodaj na sobotę na śniadanie”*. Claude wyszuka przepis w internecie, przeczyta stronę, spisze składniki i kroki, policzy kalorie i doda danie do planu. Zanim cokolwiek się zapisze, widzisz podgląd.
+- **Zrzuty ekranu:** przepis z Cookidoo widoczny tylko po zalogowaniu? Zrób zrzuty ekranu (składniki i kroki), dodaj je w Asystencie (📷), a Claude odczyta z nich przepis, policzy kalorie i doda go do bazy.
 - **Kalorie:** wartości są liczone na 1 porcję dorosłego. Każda osoba ma swój mnożnik porcji (Tata 1,0, Mama 0,8, Igor 0,45) i dzienny cel kcal. Można to zmienić w Ustawieniach.
 - **Dla kogo:** posiłek może być dla wszystkich albo tylko dla wybranych osób, np. przekąska tylko dla Igora.
 
@@ -94,6 +95,7 @@ src/
 ```
 
 ## Uwagi
-- **Cookidoo** pokazuje bez logowania zwykle tylko część przepisu. Asystent bierze to, co jest dostępne, uzupełnia resztę i zaznacza to w „Uwagach AI”.
+- **Cookidoo** pokazuje bez logowania zwykle tylko część przepisu. Asystent bierze to, co jest dostępne, uzupełnia resztę i zaznacza to w „Uwagach AI”. Pełny przepis dodasz przez zrzuty ekranu. Aplikacja celowo nie loguje się do Cookidoo.
+- **Klucz Claude dla żony:** link konfiguracyjny może zawierać Twój klucz (opcja „Dołącz klucz API Claude”). Wtedy koszty idą na Twoje konto. Warto ustawić limit wydatków w console.anthropic.com → Limits.
 - Kalorie to **szacunek** na podstawie składników.
 - Uwagi dla Igora (sól, cukier, ryzyko zadławienia) są podpowiedzią, a nie poradą dietetyczną.

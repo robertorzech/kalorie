@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { SLOTS, type Recipe, type Slot } from '../types';
 import { dayName, shortDate } from '../lib/dates';
-import { askAssistant, describeApiError, type RecipeDraft } from '../lib/claude';
+import { askAssistant, describeApiError, fileToImage, type ImageInput, type RecipeDraft } from '../lib/claude';
 import { newId, upsertRecipe, useStore } from '../lib/store';
 import { isSpeechSupported, SpeechSession } from '../lib/speech';
 import { RecipeBody } from './Recipes';
@@ -56,6 +56,20 @@ export function AssistantView({ target, clearTarget, onDone, onEdit, goSettings 
   const [plan, setPlan] = useState<PlanItem[]>([]);
   const [listening, setListening] = useState(false);
   const speech = useRef<SpeechSession | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [images, setImages] = useState<(ImageInput & { preview: string })[]>([]);
+
+  const addFiles = async (files: FileList | null) => {
+    if (!files?.length) return;
+    setErr('');
+    try {
+      const added = await Promise.all(Array.from(files).slice(0, 8).map(fileToImage));
+      setImages((cur) => [...cur, ...added].slice(0, 8));
+      setWeb(false); // przepis jest na zrzutach — nie trzeba szukać w sieci
+    } catch {
+      setErr('Nie udało się wczytać obrazka.');
+    }
+  };
 
   useEffect(() => () => speech.current?.stop(), []);
 
@@ -65,7 +79,13 @@ export function AssistantView({ target, clearTarget, onDone, onEdit, goSettings 
     let prompt = text.trim();
     if (target) prompt += `\n(Dodaj do planu: ${dayName(target.date)} ${target.date}, ${slotOf(target.slot).label.toLowerCase()}.)`;
     try {
-      const d = await askAssistant(prompt, { apiKey: settings.apiKey, model: settings.model, web, onProgress: setBusy });
+      const d = await askAssistant(prompt, {
+        apiKey: settings.apiKey,
+        model: settings.model,
+        web,
+        images: images.map(({ mediaType, data }) => ({ mediaType, data })),
+        onProgress: setBusy,
+      });
       const p = [...d.plan];
       if (target && !p.some((x) => x.date === target.date && x.slot === target.slot)) p.push(target);
       setDraft(draftToRecipe(d));
@@ -84,6 +104,7 @@ export function AssistantView({ target, clearTarget, onDone, onEdit, goSettings 
     const id = draft.id;
     setDraft(null);
     setText('');
+    setImages([]);
     clearTarget();
     onDone(id);
   };
@@ -196,13 +217,52 @@ export function AssistantView({ target, clearTarget, onDone, onEdit, goSettings 
         )}
       </div>
 
+      <div className="shots">
+        {images.map((img, i) => (
+          <div key={i} className="shot">
+            <img src={img.preview} alt={`Zrzut ${i + 1}`} />
+            <button onClick={() => setImages(images.filter((_, k) => k !== i))} aria-label="Usuń zrzut" disabled={!!busy}>
+              ✕
+            </button>
+          </div>
+        ))}
+        <button className="shot add" onClick={() => fileRef.current?.click()} disabled={!!busy || images.length >= 8}>
+          <span>📷</span>
+          <span className="small">{images.length ? 'Dodaj' : 'Zrzuty ekranu przepisu'}</span>
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          multiple
+          hidden
+          onChange={(e) => {
+            void addFiles(e.target.files);
+            e.target.value = '';
+          }}
+        />
+      </div>
+      {images.length === 0 && (
+        <p className="hint">
+          Przepis z Cookidoo widoczny tylko po zalogowaniu? Zrób zrzuty ekranu (składniki + kroki) i dodaj je tutaj — Claude je odczyta.
+        </p>
+      )}
+
       <label className="toggle">
         <input type="checkbox" checked={web} onChange={(e) => setWeb(e.target.checked)} />
         <span>Szukaj w internecie (Cookidoo, blogi kulinarne)</span>
       </label>
 
-      <button className="btn primary" disabled={!!busy || !text.trim() || !settings.apiKey} onClick={run}>
-        {busy ? <span className="spinner-row"><span className="spinner" /> {busy}</span> : 'Przygotuj przepis'}
+      <button className="btn primary" disabled={!!busy || (!text.trim() && images.length === 0) || !settings.apiKey} onClick={run}>
+        {busy ? (
+          <span className="spinner-row">
+            <span className="spinner" /> {busy}
+          </span>
+        ) : images.length ? (
+          `Odczytaj przepis ze zrzutów (${images.length})`
+        ) : (
+          'Przygotuj przepis'
+        )}
       </button>
       {busy && <p className="hint">Wyszukiwanie i czytanie stron może potrwać do minuty.</p>}
       {err && <div className="note err">{err}</div>}

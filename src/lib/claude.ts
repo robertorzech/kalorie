@@ -150,12 +150,29 @@ function normalize(raw: Record<string, unknown>): RecipeDraft {
 
 export type Progress = (msg: string) => void;
 
+export type ImageInput = { mediaType: 'image/jpeg' | 'image/png' | 'image/webp'; data: string };
+
+/** Zmniejsza zdjęcie/zrzut do max 1568 px i koduje jako JPEG (mniej danych, ten sam odczyt). */
+export async function fileToImage(file: File): Promise<ImageInput & { preview: string }> {
+  const bitmap = await createImageBitmap(file);
+  const MAX = 1568;
+  const k = Math.min(1, MAX / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * k);
+  canvas.height = Math.round(bitmap.height * k);
+  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const url = canvas.toDataURL('image/jpeg', 0.85);
+  return { mediaType: 'image/jpeg', data: url.split(',')[1], preview: url };
+}
+
 export async function askAssistant(
   request: string,
-  opts: { apiKey: string; model: string; web: boolean; onProgress?: Progress },
+  opts: { apiKey: string; model: string; web: boolean; images?: ImageInput[]; onProgress?: Progress },
 ): Promise<RecipeDraft> {
+  const images = opts.images ?? [];
   if (!opts.apiKey) throw new Error('Brak klucza API Claude. Wpisz go w Ustawieniach.');
-  if (!request.trim()) throw new Error('Napisz, jaki przepis przygotować.');
+  if (!request.trim() && images.length === 0) throw new Error('Napisz, jaki przepis przygotować, albo dodaj zrzuty ekranu.');
 
   const client = new Anthropic({ apiKey: opts.apiKey, dangerouslyAllowBrowser: true });
   const tools: Anthropic.Beta.BetaToolUnion[] = [TOOL];
@@ -166,9 +183,22 @@ export async function askAssistant(
     );
   }
 
-  const messages: Anthropic.Beta.BetaMessageParam[] = [
-    { role: 'user', content: `${dateContext()}\n\nProśba: ${request.trim()}` },
+  const text = images.length
+    ? `${dateContext()}\n\nZałączone zrzuty ekranu (${images.length}) pokazują przepis, np. z aplikacji Cookidoo. ` +
+      `Odczytaj z nich nazwę, porcje, czas, składniki z ilościami i kroki — dokładnie tak, jak są na obrazkach (pomiń elementy interfejsu). ` +
+      `Jeśli czegoś nie widać, uzupełnij rozsądnie i napisz to w ai_note. Nie szukaj w internecie, chyba że prośba tego wymaga.\n\n` +
+      `Prośba: ${request.trim() || 'Zapisz ten przepis.'}`
+    : `${dateContext()}\n\nProśba: ${request.trim()}`;
+  const content: Anthropic.Beta.BetaContentBlockParam[] = [
+    ...images.map(
+      (img): Anthropic.Beta.BetaImageBlockParam => ({
+        type: 'image',
+        source: { type: 'base64', media_type: img.mediaType, data: img.data },
+      }),
+    ),
+    { type: 'text', text },
   ];
+  const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: 'user', content }];
 
   const progress = opts.onProgress ?? (() => {});
   progress('Claude myśli…');
