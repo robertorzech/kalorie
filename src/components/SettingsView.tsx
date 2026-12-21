@@ -1,69 +1,58 @@
-import { useEffect, useState } from 'react';
-import type { Settings } from '../types';
-import { saveSettings } from '../lib/storage';
-import { addMeal, clearAll, getAllMeals } from '../lib/db';
+import { useMemo, useRef, useState } from 'react';
+import { MODELS, type SharedData } from '../types';
+import { activeMembers } from '../lib/nutrition';
+import { getState, makeSetupLink, newId, replaceAllData, saveSettings, stableStringify, syncNow, upsertMember, useStore } from '../lib/store';
 
-type Props = {
-  settings: Settings;
-  onChange: (s: Settings) => void;
-};
+export function SettingsView() {
+  const settings = useStore((s) => s.settings);
+  const sync = useStore((s) => s.sync);
+  const data = useStore((s) => s.data);
+  const members = useMemo(() => activeMembers(data), [data]);
+  const [shareKey, setShareKey] = useState(true);
+  const [msg, setMsg] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
 
-export function SettingsView({ settings, onChange }: Props) {
-  const [draft, setDraft] = useState<Settings>(settings);
-  const [mealCount, setMealCount] = useState(0);
-  const [showKey, setShowKey] = useState(false);
-
-  useEffect(() => {
-    getAllMeals().then((m) => setMealCount(m.length));
-  }, []);
-
-  function persist(next: Settings) {
-    setDraft(next);
-    saveSettings(next);
-    onChange(next);
-  }
-
-  function maskKey(k: string): string {
-    if (!k) return '— nie ustawiono —';
-    if (k.length < 12) return '•'.repeat(k.length);
-    return k.slice(0, 7) + '…' + k.slice(-4);
-  }
-
-  async function exportJSON() {
-    const meals = await getAllMeals();
-    const data = JSON.stringify({ version: 1, exportedAt: Date.now(), settings: { ...draft, apiKey: '' }, meals }, null, 2);
-    const blob = new Blob([data], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `kalorie-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  function importJSON(file: File) {
-    const reader = new FileReader();
-    reader.onload = async () => {
-      try {
-        const parsed = JSON.parse(reader.result as string);
-        if (!Array.isArray(parsed.meals)) throw new Error('Niepoprawny format pliku');
-        for (const m of parsed.meals) await addMeal(m);
-        const refreshed = await getAllMeals();
-        setMealCount(refreshed.length);
-        alert(`Zaimportowano ${parsed.meals.length} posiłków.`);
-      } catch (e) {
-        alert('Błąd importu: ' + (e as Error).message);
+  const shareLink = async () => {
+    const link = makeSetupLink(shareKey);
+    try {
+      if (navigator.share) await navigator.share({ title: 'Jadłospis — konfiguracja', url: link });
+      else {
+        await navigator.clipboard.writeText(link);
+        setMsg('Skopiowano link do schowka.');
       }
-    };
-    reader.readAsText(file);
-  }
+    } catch {
+      /* anulowano */
+    }
+  };
 
-  async function handleClearAll() {
-    if (!confirm('Na pewno usunąć wszystkie posiłki? Tej operacji nie można cofnąć.')) return;
-    if (!confirm('Naprawdę? Ostatnia szansa.')) return;
-    await clearAll();
-    setMealCount(0);
-  }
+  const exportJSON = () => {
+    const blob = new Blob([stableStringify(getState().data, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `jadlospis-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  const importJSON = async (f: File) => {
+    try {
+      const d = JSON.parse(await f.text()) as SharedData;
+      if (!d.recipes || !d.plan) throw new Error();
+      replaceAllData(d);
+      setMsg('Zaimportowano kopię.');
+    } catch {
+      setMsg('Niepoprawny plik kopii.');
+    }
+  };
+
+  const syncLabel =
+    sync.state === 'off'
+      ? 'Wyłączona — dane tylko na tym telefonie'
+      : sync.state === 'syncing'
+        ? 'Synchronizuję…'
+        : sync.state === 'error'
+          ? `Błąd: ${sync.message}`
+          : `OK${sync.lastSync ? ' · ' + new Date(sync.lastSync).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : ''}`;
 
   return (
     <div className="content">
@@ -71,122 +60,107 @@ export function SettingsView({ settings, onChange }: Props) {
         <div className="title-big">Ustawienia</div>
       </div>
 
-      <div className="settings-section">
-        <div className="settings-label">Cel dzienny</div>
-        <div className="settings-card">
-          <NumberRow label="Kalorie" unit="kcal" value={draft.kcalLimit} onChange={(v) => persist({ ...draft, kcalLimit: v })} />
-          <NumberRow label="Białko" unit="g" value={draft.proteinTarget} onChange={(v) => persist({ ...draft, proteinTarget: v })} />
-          <NumberRow label="Węgle" unit="g" value={draft.carbsTarget} onChange={(v) => persist({ ...draft, carbsTarget: v })} />
-          <NumberRow label="Tłuszcz" unit="g" value={draft.fatTarget} onChange={(v) => persist({ ...draft, fatTarget: v })} />
-        </div>
-      </div>
-
-      <div className="settings-section">
-        <div className="settings-label">Claude API</div>
-        <div className="settings-card">
-          <div className="settings-row col">
-            <div className="settings-row-title">Klucz API</div>
-            <input
-              type={showKey ? 'text' : 'password'}
-              value={draft.apiKey}
-              placeholder="sk-ant-..."
-              onChange={(e) => persist({ ...draft, apiKey: e.target.value })}
-              className="text-input"
-              autoComplete="off"
-              autoCapitalize="off"
-              spellCheck={false}
-            />
-            <div className="settings-row-meta">
-              <button className="link-btn" onClick={() => setShowKey((s) => !s)}>
-                {showKey ? 'Ukryj' : 'Pokaż'}
+      <div className="card">
+        <div className="card-title">👨‍👩‍👦 Rodzina</div>
+        <p className="hint">Porcja = ile porcji dorosłego zjada dana osoba. Igor (3 lata) to zwykle 0,4–0,5 porcji i ok. 1200–1400 kcal dziennie.</p>
+        {members.map((m) => (
+          <div key={m.id} className="member-row">
+            <input className="input emoji-input" value={m.emoji} onChange={(e) => upsertMember({ ...m, emoji: e.target.value })} />
+            <input className="input grow" value={m.name} onChange={(e) => upsertMember({ ...m, name: e.target.value })} />
+            <label className="mini-field">
+              porcja
+              <input
+                className="input"
+                inputMode="decimal"
+                defaultValue={m.portion}
+                onBlur={(e) => upsertMember({ ...m, portion: Number(e.target.value.replace(',', '.')) || m.portion })}
+              />
+            </label>
+            <label className="mini-field">
+              kcal/dzień
+              <input
+                className="input"
+                inputMode="numeric"
+                defaultValue={m.kcalTarget}
+                onBlur={(e) => upsertMember({ ...m, kcalTarget: Number(e.target.value) || m.kcalTarget })}
+              />
+            </label>
+            {!['tata', 'mama', 'igor'].includes(m.id) && (
+              <button className="link" onClick={() => upsertMember({ ...m, deleted: true })}>
+                ✕
               </button>
-              <span className="muted">{maskKey(draft.apiKey)}</span>
-            </div>
+            )}
           </div>
-          <div className="settings-row col">
-            <div className="settings-row-title">Model</div>
-            <select
-              className="text-input"
-              value={draft.model}
-              onChange={(e) => persist({ ...draft, model: e.target.value })}
-            >
-              <option value="claude-haiku-4-5-20251001">Haiku 4.5 (szybki, tani)</option>
-              <option value="claude-sonnet-4-6">Sonnet 4.6 (dokładniejszy)</option>
-              <option value="claude-opus-4-7">Opus 4.7 (najlepszy)</option>
-            </select>
-          </div>
-          <div className="settings-row col">
-            <div className="settings-row-title">Język rozpoznawania mowy</div>
-            <select
-              className="text-input"
-              value={draft.speechLang}
-              onChange={(e) => persist({ ...draft, speechLang: e.target.value })}
-            >
-              <option value="pl-PL">Polski</option>
-              <option value="en-US">English (US)</option>
-              <option value="en-GB">English (UK)</option>
-            </select>
-          </div>
-        </div>
-        <div className="hint">
-          Klucz zostaje wyłącznie na tym urządzeniu (localStorage). Nie wysyłamy go nigdzie poza api.anthropic.com.
-        </div>
-      </div>
-
-      <div className="settings-section">
-        <div className="settings-label">Dane</div>
-        <div className="settings-card">
-          <div className="settings-row">
-            <span className="settings-row-title">Posiłków zapisanych</span>
-            <span className="settings-row-value">{mealCount}</span>
-          </div>
-        </div>
-        <button className="export-btn" onClick={exportJSON}>
-          ⤓  Eksportuj JSON
+        ))}
+        <button className="btn" onClick={() => upsertMember({ id: newId(), name: 'Gość', emoji: '🙂', portion: 1, kcalTarget: 2000, updatedAt: Date.now() })}>
+          + Dodaj osobę
         </button>
-        <label className="export-btn ghost">
-          ⤒  Importuj backup
-          <input
-            type="file"
-            accept="application/json"
-            style={{ display: 'none' }}
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) importJSON(f);
-              e.target.value = '';
-            }}
-          />
-        </label>
-        <div className="hint">iOS Safari potrafi wyczyścić IndexedDB po ~7 dniach nieaktywności PWA. Rób backup od czasu do czasu.</div>
       </div>
 
-      <div className="settings-section">
-        <div className="settings-label">Niebezpieczne</div>
-        <div className="settings-card">
-          <button className="danger-row" onClick={handleClearAll}>
-            Wyczyść wszystkie dane
+      <div className="card">
+        <div className="card-title">🔄 Wspólny plan (Ty + żona)</div>
+        <p className="hint">
+          Dane trzymamy w pliku JSON w <b>prywatnym</b> repozytorium GitHub. Oba telefony czytają i zapisują ten sam plik, więc widzicie to samo. Instrukcja w README.
+        </p>
+        <label className="field-label">Repozytorium (właściciel/nazwa)</label>
+        <input className="input" placeholder="robertorzech/jadlospis-dane" value={settings.ghRepo} onChange={(e) => saveSettings({ ghRepo: e.target.value.trim() })} />
+        <label className="field-label">Token GitHub (fine-grained, Contents: read & write)</label>
+        <input className="input" type="password" placeholder="github_pat_…" value={settings.ghToken} onChange={(e) => saveSettings({ ghToken: e.target.value.trim() })} />
+        <div className="row gap8">
+          <label className="mini-field grow">
+            Plik
+            <input className="input" value={settings.ghPath} onChange={(e) => saveSettings({ ghPath: e.target.value.trim() || 'jadlospis.json' })} />
+          </label>
+          <label className="mini-field grow">
+            Gałąź (puste = domyślna)
+            <input className="input" value={settings.ghBranch} onChange={(e) => saveSettings({ ghBranch: e.target.value.trim() })} />
+          </label>
+        </div>
+        <div className={`sync-status ${sync.state}`}>Status: {syncLabel}</div>
+        <button className="btn" onClick={() => void syncNow()} disabled={sync.state === 'off'}>
+          Synchronizuj teraz
+        </button>
+
+        <div className="field-label">Drugi telefon</div>
+        <p className="hint">Wyślij żonie link — po otwarciu go na jej telefonie aplikacja skonfiguruje się sama. Link zawiera token, więc wysyłaj go tylko jej (np. w prywatnej wiadomości).</p>
+        <label className="toggle">
+          <input type="checkbox" checked={shareKey} onChange={(e) => setShareKey(e.target.checked)} />
+          <span>Dołącz klucz API Claude</span>
+        </label>
+        <button className="btn primary" onClick={shareLink} disabled={sync.state === 'off'}>
+          📲 Udostępnij link konfiguracyjny
+        </button>
+      </div>
+
+      <div className="card">
+        <div className="card-title">✨ Claude (asystent przepisów)</div>
+        <label className="field-label">Klucz API</label>
+        <input className="input" type="password" placeholder="sk-ant-…" value={settings.apiKey} onChange={(e) => saveSettings({ apiKey: e.target.value.trim() })} />
+        <p className="hint">Klucz z console.anthropic.com. Zapisany tylko na tym telefonie.</p>
+        <label className="field-label">Model</label>
+        <select className="input" value={settings.model} onChange={(e) => saveSettings({ model: e.target.value })}>
+          {MODELS.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="card">
+        <div className="card-title">💾 Kopia zapasowa</div>
+        <div className="row gap8">
+          <button className="btn grow" onClick={exportJSON}>
+            Eksportuj JSON
+          </button>
+          <button className="btn grow" onClick={() => fileRef.current?.click()}>
+            Importuj
           </button>
         </div>
+        <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && importJSON(e.target.files[0])} />
       </div>
-
-      <div className="footer">Kalorie · PWA · {new Date().getFullYear()}</div>
-    </div>
-  );
-}
-
-function NumberRow({ label, unit, value, onChange }: { label: string; unit: string; value: number; onChange: (v: number) => void }) {
-  return (
-    <div className="settings-row">
-      <span className="settings-row-title">{label}</span>
-      <div className="num-input">
-        <input
-          type="number"
-          inputMode="numeric"
-          value={value}
-          onChange={(e) => onChange(Math.max(0, Math.round(Number(e.target.value) || 0)))}
-        />
-        <span className="num-unit">{unit}</span>
-      </div>
+      {msg && <div className="note ok">{msg}</div>}
+      <p className="hint center-text">Jadłospis · {Object.values(data.recipes).filter((r) => !r.deleted).length} przepisów</p>
     </div>
   );
 }

@@ -1,53 +1,103 @@
-export type MealItem = {
-  name: string;
-  qty_g?: number;
-};
+// ---------- Dane współdzielone (synchronizowane między telefonami) ----------
 
-export type Meal = {
-  id: string;
-  // ISO timestamp of when meal was logged
-  timestamp: number;
-  // YYYY-MM-DD in local time. Used as the day-bucket index in IndexedDB.
-  date: string;
-  transcript: string;
+export type Slot = 'sniadanie' | 'obiad' | 'kolacja' | 'przekaska';
+
+export const SLOTS: { id: Slot; label: string; icon: string }[] = [
+  { id: 'sniadanie', label: 'Śniadanie', icon: '🥣' },
+  { id: 'obiad', label: 'Obiad', icon: '🍲' },
+  { id: 'kolacja', label: 'Kolacja', icon: '🥪' },
+  { id: 'przekaska', label: 'Przekąska', icon: '🍎' },
+];
+
+export type Nutrition = {
   kcal: number;
   protein_g: number;
   carbs_g: number;
   fat_g: number;
-  items: MealItem[];
-  // 0..1 — how sure was Claude. < 0.6 surfaces a warning in UI.
-  confidence: number;
-  note?: string;
-  // If user manually adjusted portion, we store the factor relative to the original Claude estimate.
-  // 1.0 = unchanged. 2.0 = doubled portion. We re-derive kcal/macros from base values × factor.
-  portionFactor?: number;
+  fiber_g?: number;
 };
 
+export type Ingredient = { name: string; amount: string };
+
+/** Wspólne pola każdego synchronizowanego obiektu. */
+type Synced = {
+  id: string;
+  updatedAt: number;
+  deleted?: boolean;
+};
+
+export type Recipe = Synced & {
+  name: string;
+  emoji?: string;
+  description?: string;
+  /** URL lub nazwa źródła, np. "Cookidoo". */
+  source?: string;
+  /** Na ile porcji dorosłych jest przepis. */
+  servings: number;
+  prepMinutes?: number;
+  ingredients: Ingredient[];
+  steps: string[];
+  /** Wartości na 1 porcję dorosłego. */
+  nutrition: Nutrition;
+  /** Wskazówki dla 3-latka: co zmienić, na co uważać. */
+  kidNote?: string;
+  /** Do jakich posiłków pasuje. */
+  slots: Slot[];
+  /** Notatka AI o założeniach (np. "nie udało się otworzyć strony, odtworzone z opisu"). */
+  aiNote?: string;
+};
+
+export type PlanEntry = Synced & {
+  date: string; // YYYY-MM-DD
+  slot: Slot;
+  recipeId?: string;
+  /** Wpis bez przepisu, np. "jogurt + banan". */
+  text?: string;
+  /** Własne wartości dla wpisu tekstowego (na porcję dorosłego). */
+  nutrition?: Nutrition;
+  /** Dla kogo; brak = wszyscy. */
+  memberIds?: string[];
+  order: number;
+};
+
+export type Member = Synced & {
+  name: string;
+  emoji: string;
+  /** Mnożnik porcji względem porcji dorosłego (1.0). */
+  portion: number;
+  kcalTarget: number;
+};
+
+export type SharedData = {
+  version: 1;
+  recipes: Record<string, Recipe>;
+  plan: Record<string, PlanEntry>;
+  members: Record<string, Member>;
+};
+
+// ---------- Ustawienia lokalne (tylko na tym telefonie) ----------
+
 export type Settings = {
-  kcalLimit: number;
-  proteinTarget: number;
-  carbsTarget: number;
-  fatTarget: number;
   apiKey: string;
   model: string;
-  speechLang: string;
+  ghToken: string;
+  /** "właściciel/repo" — najlepiej PRYWATNE repo na dane. */
+  ghRepo: string;
+  ghPath: string;
+  ghBranch: string;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
-  kcalLimit: 2400,
-  proteinTarget: 150,
-  carbsTarget: 260,
-  fatTarget: 80,
   apiKey: '',
-  model: 'claude-haiku-4-5-20251001',
-  speechLang: 'pl-PL',
+  model: 'claude-opus-5-5',
+  ghToken: '',
+  ghRepo: '',
+  ghPath: 'jadlospis.json',
+  ghBranch: '',
 };
 
-export type DayTotals = {
-  date: string;
-  kcal: number;
-  protein_g: number;
-  carbs_g: number;
-  fat_g: number;
-  meals: number;
-};
+export const MODELS: { id: string; label: string }[] = [
+  { id: 'claude-opus-5-5', label: 'Claude Opus 5.5 (najlepszy)' },
+  { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 (szybszy, tańszy)' },
+  { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5 (najtańszy)' },
+];
