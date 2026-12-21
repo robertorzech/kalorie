@@ -14,9 +14,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'icon.svg'],
       manifest: {
-        name: 'Kalorie',
-        short_name: 'Kalorie',
-        description: 'Licznik kalorii sterowany głosem, napędzany Claude.',
+        name: 'Jadłospis — rodzinny planer posiłków',
+        short_name: 'Jadłospis',
+        description: 'Wspólny tygodniowy plan posiłków dla rodziny, z przepisami i kaloriami.',
         theme_color: '#0a0a0a',
         background_color: '#0a0a0a',
         display: 'standalone',
