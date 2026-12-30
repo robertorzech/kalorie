@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://api.github.com https://api.anthropic.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Grosz do grosza</title>
+<meta name="description" content="Domowy budżet: wydatki, paragony i podsumowanie miesiąca.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Grosz do grosza">
+<meta name="theme-color" content="#eef1f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c100f" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand"><img class="coin" src="icons/apple-touch-icon.png" width="40" height="40" alt=""><span class="brand-name">Grosz do grosza</span></div>
+    <div class="top-right"><span class="sync" id="sync" data-mode="local">w telefonie</span><button class="icon-btn" id="gear" type="button" aria-label="Ustawienia"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div>
+  </header>
+
+  <p class="banner" id="banner" hidden></p>
+
+  <section class="receipt" aria-labelledby="r-month">
+    <div class="r-head">
+      <button class="icon-btn" id="prev" type="button" aria-label="Poprzedni miesiąc"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="r-title"><h1 id="r-month">Bieżący miesiąc</h1><span class="r-sub" id="r-sub">paragon miesiąca</span></div>
+      <button class="icon-btn" id="next" type="button" aria-label="Następny miesiąc"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <hr class="r-cut">
+    <div class="r-sum">
+      <span class="r-label">SUMA PLN</span>
+      <output class="r-total" id="total">0,00</output>
+      <div class="r-meta" id="meta"><span>Wczytuję wydatki…</span></div>
+    </div>
+    <div class="segbar empty" id="segbar" role="img" aria-label="Brak wydatków"></div>
+    <hr class="r-cut" id="cats-cut" hidden>
+    <ul class="cats" id="cats" aria-label="Wydatki według kategorii" hidden></ul>
+    <div class="r-foot" aria-hidden="true">*** NIEFISKALNY ***</div>
+  </section>
+
+  <section aria-labelledby="trend-h">
+    <div class="sec-head"><h2 id="trend-h">Ostatnie miesiące</h2><span class="sec-note" id="trend-note"></span></div>
+    <div class="cols" id="cols"></div>
+  </section>
+
+  <section aria-labelledby="ledger-h" id="ledger-sec">
+    <div class="sec-head"><h2 id="ledger-h">Wydatki</h2><button class="chip-filter" id="filter" type="button" hidden></button></div>
+    <div id="ledger"><p class="muted">Wczytuję wydatki…</p></div>
+  </section>
+</div>
+
+<form class="composer" id="composer" autocomplete="off">
+  <div class="composer-in">
+    <p class="hint" id="hint" role="status" aria-live="polite"></p>
+    <div class="bar">
+      <label class="cam" id="cam" title="Zdjęcie paragonu">
+        <input type="file" id="photo" accept="image/*" aria-label="Zrób lub wybierz zdjęcie paragonu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.4-2h5.8l1.4 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.4"/></svg>
+      </label>
+      <input id="entry" type="text" enterkeyhint="send" placeholder="np. paliwo 200 zł" aria-label="Nowy wydatek: opis i kwota">
+      <button class="send" type="submit" aria-label="Dodaj wydatek"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+    </div>
+  </div>
+</form>
+
+<div class="scrim" id="scrim" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">
+    <div class="grab" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="sheet-title">Wydatek</h2>
+      <button class="icon-btn" id="sheet-close" type="button" aria-label="Zamknij"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="rc" id="rc" hidden>
+      <img id="rc-img" alt="Zdjęcie paragonu">
+      <div>
+        <p class="rc-msg" id="rc-msg"></p>
+        <div class="rc-actions"><button type="button" id="rc-stop">Przerwij</button><button type="button" id="rc-retry" hidden>Spróbuj ponownie</button></div>
+      </div>
+    </div>
+    <form class="ef" id="ef" novalidate>
+      <div class="row2">
+        <label class="field"><span>Kwota (zł)</span><input id="f-amount" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+        <label class="field"><span>Data</span><input id="f-date" type="date"></label>
+      </div>
+      <label class="field"><span>Opis</span><input id="f-desc" autocomplete="off" maxlength="80" placeholder="np. Zakupy w Biedronce"></label>
+      <div class="field">
+        <span class="field-label" id="f-cat-label">Kategoria</span>
+        <div class="catpick" id="f-cats" role="radiogroup" aria-labelledby="f-cat-label"></div>
+        <label class="field" id="f-newcat-wrap" hidden><span>Nazwa nowej kategorii</span><input id="f-newcat" autocomplete="off" maxlength="32" placeholder="np. Zwierzęta"></label>
+      </div>
+      <details class="items" id="f-items" hidden><summary>Pozycje z paragonu (<span id="f-items-n">0</span>)</summary><ul id="f-items-list"></ul></details>
+      <p class="form-err" id="f-err" role="alert"></p>
+      <div class="actions">
+        <button type="button" class="btn-ghost danger" id="f-del">Usuń</button>
+        <button type="button" class="btn-ghost" id="f-ai">Kategoria od Claude</button>
+        <button type="submit" class="btn" id="f-save">Zapisz</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="scrim" id="set" hidden>
+  <div class="sheet" id="set-sheet" role="dialog" aria-modal="true" aria-labelledby="set-title" tabindex="-1">
+    <div class="grab" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="set-title">Ustawienia</h2>
+      <button class="icon-btn" id="set-close" type="button" aria-label="Zamknij"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <section class="set-sec">
+      <h3>Kopia wydatków</h3>
+      <p>Plik z kopią przenosi wydatki na inny telefon. Wczytanie niczego nie kasuje, tylko dodaje brakujące wpisy.</p>
+      <div class="actions">
+        <button class="btn-ghost" id="s-export" type="button">Zapisz kopię</button>
+        <label class="btn-ghost file-btn">Wczytaj kopię<input type="file" id="s-import" accept=".json,application/json"></label>
+      </div>
+      <p class="state" id="s-copy" role="status"></p>
+    </section>
+    <form class="set-sec" id="s-ai-form" autocomplete="off">
+      <h3>Claude</h3>
+      <p>Z kluczem API Claude dobiera kategorie i czyta paragony ze zdjęć. Opłata idzie z Twojego konta w <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude Console</a>.</p>
+      <label class="field"><span>Klucz API</span><input id="s-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"></label>
+      <label class="field"><span>Model</span><select id="s-model"></select></label>
+      <p class="state" id="s-ai" role="status"></p>
+      <div class="actions"><button class="btn" type="submit">Zapisz klucz</button></div>
+    </form>
+    <form class="set-sec" id="s-sync-form" autocomplete="off">
+      <h3>Synchronizacja</h3>
+      <p>Wydatki mogą zapisywać się też w Twoim prywatnym repozytorium GitHub. Nie zginą wtedy razem z telefonem i będą na drugim urządzeniu.</p>
+      <label class="field"><span>Prywatne repozytorium</span><input id="s-repo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="właściciel/grosz-dane"></label>
+      <label class="field"><span>Token GitHub</span><input id="s-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label>
+      <p class="state" id="s-sync" role="status"></p>
+      <div class="actions"><button class="btn" type="submit">Połącz</button></div>
+    </form>
+  </div>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

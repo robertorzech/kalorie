@@ -74,6 +74,18 @@ Lokalnie: `npm run dev:nawyki` → `http://localhost:5174/nawyki/`.
 `npm run build:artefakt` buduje tę samą aplikację jako jeden plik `dist-artefakt/index.html` do opublikowania jako artefakt na claude.ai.
 Tam dane są w prywatnej bazie artefaktu (`nawyki/src/cloud.ts`), a nie w telefonie.
 
+## Trzecia aplikacja: Grosz do grosza
+
+W katalogu `kasa/` jest domowy budżet (PWA, bez kroku budowania). Publikuje się razem z Jadłospisem pod adresem
+`https://robertorzech.github.io/kalorie/kasa/`. W tym repo jest tylko kod: wydatki są w telefonie (localStorage), a po włączeniu
+synchronizacji także w pliku `grosz.json` w osobnym, **prywatnym** repo (publicznego aplikacja nie przyjmie).
+
+- **iPhone:** aplikacja z ekranu głównego ma osobną pamięć niż Safari, więc kopię, klucz i token wpisuj już w niej.
+- **Claude (opcjonalnie):** klucz API włącza kategorie od Claude i odczyt paragonów; bez niego działają słowa kluczowe. Domyślny Opus 5.6 wymaga 30-dniowego przechowywania danych po stronie API; model można zmienić.
+- **Synchronizacja (opcjonalnie):** prywatne repo, np. `grosz-dane`, i fine-grained token tylko do niego z *Contents: Read and write*.
+- Pliki: `app.js` (interfejs), `store.js` (zapis i synchronizacja), `claude.js` (zapytania do Claude), `sw.js` (offline; nowy plik dopisz do `FILES` i podnieś numer `CACHE`).
+- `vendor/anthropic.js` to oficjalne SDK (Apache-2.0), odświeżane przez `npm run build:kasa-sdk`.
+
 ## Uruchomienie lokalne
 
 ```bash

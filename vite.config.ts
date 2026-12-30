@@ -34,8 +34,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         navigateFallback: base + 'index.html',
-        // Pod /nawyki/ działa osobna aplikacja (katalog nawyki/) — nie podmieniaj jej na Jadłospis.
-        navigateFallbackDenylist: [new RegExp(`^${base}nawyki(/|$)`)],
+        // Pod /nawyki/ i /kasa/ działają osobne aplikacje (katalogi nawyki/ i kasa/) — nie podmieniaj ich na Jadłospis.
+        navigateFallbackDenylist: [new RegExp(`^${base}(nawyki|kasa)(/|$)`)],
       },
     }),
   ],

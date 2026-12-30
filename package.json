@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "dev:nawyki": "vite --config nawyki/vite.config.ts",
-    "build": "tsc -b && vite build && vite build --config nawyki/vite.config.ts",
+    "build": "tsc -b && vite build && vite build --config nawyki/vite.config.ts && cp -r kasa dist/kasa",
+    "build:kasa-sdk": "echo \"export { default } from '@anthropic-ai/sdk'\" | esbuild --bundle --minify --format=esm --platform=browser --target=es2022 --legal-comments=inline --outfile=kasa/vendor/anthropic.js",
     "build:artefakt": "tsc -b && vite build --config nawyki/vite.config.ts --mode artefakt",
     "preview": "vite preview --host"
   },
