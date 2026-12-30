@@ -238,7 +238,7 @@ select.input { appearance: none; }
 }
 
 /* zakupy */
-.shop-add { display: flex; gap: 8px; align-items: center; position: sticky; top: 0; }
+.shop-add { display: flex; gap: 8px; align-items: center; }
 .shop-add .pill { padding: 11px 16px; }
 .shop-list { display: flex; flex-direction: column; gap: 6px; }
 .shop-row { display: flex; align-items: stretch; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
@@ -252,3 +252,10 @@ select.input { appearance: none; }
 .shop-row.done { opacity: 0.55; }
 .shop-row.done .shop-name { text-decoration: line-through; }
 .left { text-align: left; }
+.shop-group { display: flex; flex-direction: column; gap: 6px; }
+.shop-group-head { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 6px; display: flex; gap: 6px; align-items: center; }
+.shop-cat { width: 40px; flex: none; font-size: 17px; border-left: 1px solid var(--border); }
+.cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cat-btn { display: flex; align-items: center; gap: 8px; text-align: left; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 11px 10px; font-size: 14px; }
+.cat-btn.on { border-color: var(--accent); background: rgba(74, 222, 128, 0.12); color: var(--accent); }
+.cat-emoji { font-size: 18px; }

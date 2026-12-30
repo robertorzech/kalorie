@@ -76,7 +76,12 @@ export type ShoppingItem = Synced & {
   createdAt: number;
   /** Przepis, z którego pochodzi pozycja (opcjonalnie). */
   recipeId?: string;
+  /** Kategoria wybrana ręcznie; brak = automatyczna. */
+  category?: string;
 };
+
+/** Zapamiętany wybór kategorii dla nazwy produktu (id = znormalizowana nazwa). */
+export type ShoppingCategoryRule = Synced & { category: string };
 
 export type SharedData = {
   version: 1;
@@ -84,6 +89,7 @@ export type SharedData = {
   plan: Record<string, PlanEntry>;
   members: Record<string, Member>;
   shopping: Record<string, ShoppingItem>;
+  shoppingCats: Record<string, ShoppingCategoryRule>;
 };
 
 // ---------- Ustawienia lokalne (tylko na tym telefonie) ----------

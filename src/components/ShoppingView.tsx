@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import type { ShoppingItem } from '../types';
-import { addShopping, deleteShopping, upsertShopping, useStore } from '../lib/store';
-import { SyncDot } from './ui';
+import { addShopping, deleteShopping, setShoppingCategory, upsertShopping, useStore } from '../lib/store';
+import { CATEGORIES, CATEGORY, categoryOf, type CategoryId } from '../lib/categories';
+import { Sheet, SyncDot } from './ui';
 
 const QTY = /^(.*\S)\s+((?:\d+(?:[.,]\d+)?|½|¼)\s*(?:szt\.?|sztuki|g|dag|kg|ml|l|op\.?|opak\.?|opakowania|paczk[ai]|puszk[ai]|słoik[ai]?|pęczek|pęczki)?|x\s*\d+)$/i;
 
@@ -15,22 +16,36 @@ export function parseItem(line: string): { name: string; qty?: string } {
 export function ShoppingView() {
   const shopping = useStore((s) => s.data.shopping);
   const recipes = useStore((s) => s.data.recipes);
+  const learned = useStore((s) => s.data.shoppingCats);
   const [text, setText] = useState('');
+  const [picking, setPicking] = useState<ShoppingItem | null>(null);
+  const [lastAdded, setLastAdded] = useState('');
   const [showDone, setShowDone] = useState(true);
   const input = useRef<HTMLInputElement>(null);
 
-  const { todo, done } = useMemo(() => {
+  const { todo, done, groups } = useMemo(() => {
     const all = Object.values(shopping ?? {}).filter((i) => !i.deleted);
+    const todo = all.filter((i) => !i.checked).sort((a, b) => a.createdAt - b.createdAt);
+    // Grupy w kolejności alejek sklepu; puste pomijamy.
+    const byCat = new Map<CategoryId, ShoppingItem[]>();
+    for (const it of todo) {
+      const c = categoryOf(it, learned);
+      if (!byCat.has(c)) byCat.set(c, []);
+      byCat.get(c)!.push(it);
+    }
     return {
-      todo: all.filter((i) => !i.checked).sort((a, b) => a.createdAt - b.createdAt),
+      todo,
       done: all.filter((i) => i.checked).sort((a, b) => b.updatedAt - a.updatedAt),
+      groups: CATEGORIES.filter((c) => byCat.has(c.id)).map((c) => ({ ...c, items: byCat.get(c.id)! })),
     };
-  }, [shopping]);
+  }, [shopping, learned]);
 
   const add = () => {
     const lines = text.split(/\n/).map(parseItem).filter((l) => l.name);
     if (!lines.length) return;
     addShopping(lines);
+    const c = CATEGORY[categoryOf(lines[0], learned)];
+    setLastAdded(lines.length === 1 ? `${lines[0].name} → ${c.emoji} ${c.label}` : `Dodano ${lines.length} poz.`);
     setText('');
     input.current?.focus();
   };
@@ -49,6 +64,11 @@ export function ShoppingView() {
           </span>
           {it.qty && <span className="shop-qty">{it.qty}</span>}
         </button>
+        {!it.checked && (
+          <button className="shop-cat" onClick={() => setPicking(it)} aria-label={`Zmień kategorię: ${it.name}`} title="Zmień kategorię">
+            {CATEGORY[categoryOf(it, learned)].emoji}
+          </button>
+        )}
         <button className="shop-del" onClick={() => deleteShopping([it.id])} aria-label={`Usuń ${it.name}`}>
           ✕
         </button>
@@ -102,7 +122,16 @@ export function ShoppingView() {
         </div>
       )}
 
-      <div className="shop-list">{todo.map(row)}</div>
+      {lastAdded && <div className="hint">✓ {lastAdded}{lastAdded.includes('→') ? ' · zła kategoria? Stuknij ikonę przy pozycji.' : ''}</div>}
+
+      {groups.map((g) => (
+        <section key={g.id} className="shop-group">
+          <div className="shop-group-head">
+            <span>{g.emoji}</span> {g.label} <span className="dim">· {g.items.length}</span>
+          </div>
+          <div className="shop-list">{g.items.map(row)}</div>
+        </section>
+      ))}
 
       {done.length > 0 && (
         <>
@@ -122,7 +151,27 @@ export function ShoppingView() {
           {showDone && <div className="shop-list">{done.map(row)}</div>}
         </>
       )}
-      <p className="hint">Lista jest wspólna — zmiany widać na obu telefonach po synchronizacji.</p>
+      <p className="hint">Lista jest wspólna — zmiany widać na obu telefonach po synchronizacji. Kategorię przypisuję automatycznie; jeśli się pomylę, stuknij ikonę przy pozycji — zapamiętam wybór na przyszłość.</p>
+
+      {picking && (
+        <Sheet title={`Kategoria: ${picking.name}`} onClose={() => setPicking(null)}>
+          <div className="cat-grid">
+            {CATEGORIES.map((c) => (
+              <button
+                key={c.id}
+                className={`cat-btn ${categoryOf(picking, learned) === c.id ? 'on' : ''}`}
+                onClick={() => {
+                  setShoppingCategory(picking, c.id);
+                  setPicking(null);
+                }}
+              >
+                <span className="cat-emoji">{c.emoji}</span>
+                <span>{c.label}</span>
+              </button>
+            ))}
+          </div>
+        </Sheet>
+      )}
     </div>
   );
 }
