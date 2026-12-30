@@ -68,11 +68,22 @@ export type Member = Synced & {
   kcalTarget: number;
 };
 
+export type ShoppingItem = Synced & {
+  name: string;
+  /** Ilość, np. "2 szt.", "500 g" (opcjonalnie). */
+  qty?: string;
+  checked: boolean;
+  createdAt: number;
+  /** Przepis, z którego pochodzi pozycja (opcjonalnie). */
+  recipeId?: string;
+};
+
 export type SharedData = {
   version: 1;
   recipes: Record<string, Recipe>;
   plan: Record<string, PlanEntry>;
   members: Record<string, Member>;
+  shopping: Record<string, ShoppingItem>;
 };
 
 // ---------- Ustawienia lokalne (tylko na tym telefonie) ----------

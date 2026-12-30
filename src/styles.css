@@ -121,7 +121,7 @@ a { color: var(--accent-2); }
 
 /* bottom nav */
 .bottom-nav {
-  display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--border);
+  display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--border);
   background: rgba(11, 11, 12, 0.96); padding: 6px 0 calc(6px + var(--safe-bottom));
 }
 .nav-item { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: var(--dim); padding: 4px 0; }
@@ -231,3 +231,24 @@ select.input { appearance: none; }
 .shot button { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; background: rgba(0, 0, 0, 0.7); font-size: 12px; }
 .shot.add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-style: dashed; color: var(--muted); text-align: center; padding: 4px; font-size: 22px; }
 .shot.add .small { font-size: 11px; line-height: 1.2; }
+.nav-icon-wrap { position: relative; display: inline-flex; }
+.nav-badge {
+  position: absolute; top: -4px; right: -12px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--accent); color: #062b14; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
+}
+
+/* zakupy */
+.shop-add { display: flex; gap: 8px; align-items: center; position: sticky; top: 0; }
+.shop-add .pill { padding: 11px 16px; }
+.shop-list { display: flex; flex-direction: column; gap: 6px; }
+.shop-row { display: flex; align-items: stretch; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+.shop-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px; text-align: left; }
+.shop-check { width: 24px; height: 24px; flex: none; border-radius: 50%; border: 2px solid var(--surface-3); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; }
+.shop-check.on { background: var(--accent); border-color: var(--accent); color: #062b14; }
+.shop-name { display: block; font-size: 16px; overflow-wrap: anywhere; }
+.shop-from { display: block; }
+.shop-qty { color: var(--muted); font-size: 14px; flex: none; max-width: 40%; text-align: right; }
+.shop-del { width: 44px; flex: none; color: var(--dim); font-size: 14px; }
+.shop-row.done { opacity: 0.55; }
+.shop-row.done .shop-name { text-decoration: line-through; }
+.left { text-align: left; }
