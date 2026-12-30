@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { SLOTS, type Recipe, type Slot } from '../types';
 import { today } from '../lib/dates';
 import { activeMembers, r5 } from '../lib/nutrition';
-import { deleteRecipe, getState, newId, upsertRecipe, useStore } from '../lib/store';
+import { addShopping, deleteRecipe, getState, newId, upsertRecipe, useStore } from '../lib/store';
 import { askAssistant, describeApiError } from '../lib/claude';
 import { FullScreen, NutritionTable, SlotPicker } from './ui';
 import { addToPlan, PlanPickerSheet } from './PlanSheets';
@@ -179,6 +179,17 @@ export function RecipeDetail({ id, onClose, onEdit }: { id: string; onClose: () 
         <button className="btn primary" onClick={() => setPlanning(true)}>
           📅 Dodaj do planu
         </button>
+        {r.ingredients.length > 0 && (
+          <button
+            className="btn"
+            onClick={() => {
+              addShopping(r.ingredients.map((i) => ({ name: i.name, qty: i.amount, recipeId: r.id })));
+              setAdded(`🛒 Dodano do listy zakupów: ${r.ingredients.length} poz.`);
+            }}
+          >
+            🛒 Dodaj składniki do zakupów
+          </button>
+        )}
         <button
           className="btn danger"
           onClick={() => {

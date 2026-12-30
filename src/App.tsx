@@ -5,13 +5,16 @@ import { AddMealSheet, EntrySheet, addToPlan } from './components/PlanSheets';
 import { emptyRecipe, RecipeDetail, RecipeEditor, RecipesView } from './components/Recipes';
 import { AssistantView, type Target } from './components/AssistantView';
 import { SettingsView } from './components/SettingsView';
+import { ShoppingView } from './components/ShoppingView';
+import { useStore } from './lib/store';
 
-type Tab = 'week' | 'recipes' | 'ai' | 'settings';
+type Tab = 'week' | 'recipes' | 'shopping' | 'ai' | 'settings';
 type Editing = { recipe: Recipe; plan: { date: string; slot: Slot }[] };
 
 const TABS: { id: Tab; icon: string; label: string }[] = [
   { id: 'week', icon: '📅', label: 'Tydzień' },
   { id: 'recipes', icon: '📖', label: 'Przepisy' },
+  { id: 'shopping', icon: '🛒', label: 'Zakupy' },
   { id: 'ai', icon: '✨', label: 'Asystent' },
   { id: 'settings', icon: '⚙️', label: 'Ustawienia' },
 ];
@@ -23,6 +26,7 @@ export default function App() {
   const [recipeId, setRecipeId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [aiTarget, setAiTarget] = useState<Target | null>(null);
+  const toBuy = useStore((s) => Object.values(s.data.shopping ?? {}).filter((i) => !i.deleted && !i.checked).length);
 
   return (
     <div className="app">
@@ -41,13 +45,17 @@ export default function App() {
             goSettings={() => setTab('settings')}
           />
         )}
+        {tab === 'shopping' && <ShoppingView />}
         {tab === 'settings' && <SettingsView />}
       </div>
 
       <nav className="bottom-nav">
         {TABS.map((t) => (
           <button key={t.id} className={`nav-item ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}>
-            <span className="nav-icon">{t.icon}</span>
+            <span className="nav-icon-wrap">
+              <span className="nav-icon">{t.icon}</span>
+              {t.id === 'shopping' && toBuy > 0 && <span className="nav-badge">{toBuy}</span>}
+            </span>
             <span>{t.label}</span>
           </button>
         ))}
