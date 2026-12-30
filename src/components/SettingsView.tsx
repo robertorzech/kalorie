@@ -3,6 +3,25 @@ import { MODELS, type SharedData } from '../types';
 import { activeMembers } from '../lib/nutrition';
 import { getState, makeSetupLink, newId, replaceAllData, saveSettings, stableStringify, syncNow, upsertMember, useStore } from '../lib/store';
 
+/** Akceptuje też pełny link, np. https://github.com/login/repo(.git). */
+function normalizeRepo(v: string): string {
+  return v
+    .trim()
+    .replace(/^https?:\/\/(www\.)?github\.com\//i, '')
+    .replace(/\.git$/i, '')
+    .replace(/\/+$/, '')
+    .split('/')
+    .slice(0, 2)
+    .join('/');
+}
+
+function missingSync(repo: string, token: string): string {
+  const miss: string[] = [];
+  if (!repo.includes('/')) miss.push('repozytorium w formacie login/nazwa (np. robertorzech/jadlospis-dane)');
+  if (!token.trim()) miss.push('token GitHub');
+  return 'Aby włączyć synchronizację, uzupełnij: ' + miss.join(' oraz ') + '.';
+}
+
 export function SettingsView() {
   const settings = useStore((s) => s.settings);
   const sync = useStore((s) => s.sync);
@@ -103,9 +122,18 @@ export function SettingsView() {
           Dane trzymamy w pliku JSON w <b>prywatnym</b> repozytorium GitHub. Oba telefony czytają i zapisują ten sam plik, więc widzicie to samo. Instrukcja w README.
         </p>
         <label className="field-label">Repozytorium (właściciel/nazwa)</label>
-        <input className="input" placeholder="robertorzech/jadlospis-dane" value={settings.ghRepo} onChange={(e) => saveSettings({ ghRepo: e.target.value.trim() })} />
+        <input
+          className="input"
+          placeholder="np. login/jadlospis-dane"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          value={settings.ghRepo}
+          onChange={(e) => saveSettings({ ghRepo: e.target.value.trim() })}
+          onBlur={(e) => saveSettings({ ghRepo: normalizeRepo(e.target.value) })}
+        />
         <label className="field-label">Token GitHub (fine-grained, Contents: read & write)</label>
-        <input className="input" type="password" placeholder="github_pat_…" value={settings.ghToken} onChange={(e) => saveSettings({ ghToken: e.target.value.trim() })} />
+        <input className="input" type="password" autoCapitalize="off" autoCorrect="off" placeholder="github_pat_…" value={settings.ghToken} onChange={(e) => saveSettings({ ghToken: e.target.value.trim() })} />
         <div className="row gap8">
           <label className="mini-field grow">
             Plik
@@ -120,6 +148,7 @@ export function SettingsView() {
         <button className="btn" onClick={() => void syncNow()} disabled={sync.state === 'off'}>
           Synchronizuj teraz
         </button>
+        {sync.state === 'off' && <div className="hint">{missingSync(settings.ghRepo, settings.ghToken)}</div>}
 
         <div className="field-label">Drugi telefon</div>
         <p className="hint">Wyślij żonie link — po otwarciu go na jej telefonie aplikacja skonfiguruje się sama. Link zawiera token, więc wysyłaj go tylko jej (np. w prywatnej wiadomości).</p>

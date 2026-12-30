@@ -10,6 +10,7 @@ import {
   type Recipe,
   type Settings,
   type SharedData,
+  type ShoppingItem,
 } from '../types';
 import { ConflictError, readFile, writeFile } from './github';
 
@@ -36,7 +37,7 @@ type State = {
 };
 
 function emptyData(): SharedData {
-  return { version: 1, recipes: {}, plan: {}, members: { ...DEFAULT_MEMBERS } };
+  return { version: 1, recipes: {}, plan: {}, members: { ...DEFAULT_MEMBERS }, shopping: {} };
 }
 
 function loadJSON<T>(key: string): T | null {
@@ -111,6 +112,7 @@ export function mergeData(a: SharedData, b: SharedData): SharedData {
     recipes: mergeMap(a.recipes, b.recipes),
     plan: mergeMap(a.plan, b.plan),
     members: mergeMap(a.members, b.members),
+    shopping: mergeMap(a.shopping, b.shopping),
   };
 }
 
@@ -175,12 +177,53 @@ export function upsertMember(m: Member) {
   setData({ ...data, members: { ...data.members, [m.id]: { ...m, updatedAt: Date.now() } } });
 }
 
+// ---------- lista zakupów ----------
+
+export function upsertShopping(items: ShoppingItem[]) {
+  if (!items.length) return;
+  const data = state.data;
+  const now = Date.now();
+  const shopping = { ...data.shopping };
+  for (const it of items) shopping[it.id] = { ...it, updatedAt: now };
+  setData({ ...data, shopping });
+}
+
+export function addShopping(entries: { name: string; qty?: string; recipeId?: string }[]) {
+  const now = Date.now();
+  upsertShopping(
+    entries
+      .filter((e) => e.name.trim())
+      .map((e, i) => ({
+        id: newId(),
+        updatedAt: now,
+        createdAt: now + i,
+        name: e.name.trim(),
+        qty: e.qty?.trim() || undefined,
+        recipeId: e.recipeId,
+        checked: false,
+      })),
+  );
+}
+
+export function deleteShopping(ids: string[]) {
+  const items = ids.map((id) => state.data.shopping[id]).filter(Boolean);
+  upsertShopping(items.map((it) => ({ ...it, deleted: true })));
+}
+
 export function replaceAllData(d: SharedData) {
   // Import kopii zapasowej: podbijamy updatedAt, żeby wygrał z danymi zdalnymi.
   const now = Date.now();
   const bump = <T extends { updatedAt: number }>(m: Record<string, T> = {}) =>
     Object.fromEntries(Object.entries(m).map(([k, v]) => [k, { ...v, updatedAt: now }]));
-  setData(mergeData(state.data, { version: 1, recipes: bump(d.recipes), plan: bump(d.plan), members: bump(d.members) }));
+  setData(
+    mergeData(state.data, {
+      version: 1,
+      recipes: bump(d.recipes),
+      plan: bump(d.plan),
+      members: bump(d.members),
+      shopping: bump(d.shopping),
+    }),
+  );
 }
 
 // ---------- synchronizacja ----------

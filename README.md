@@ -5,6 +5,7 @@ Ty i żona macie ją na swoich telefonach i widzicie **ten sam plan**.
 
 - **Tydzień:** widok całego tygodnia. Każdy dzień ma śniadanie, obiad, kolację i przekąskę oraz sumę kcal dla każdej osoby.
 - **Przepisy:** wasza baza przepisów ze składnikami, krokami, kaloriami i makro oraz uwagami dla 3-latka.
+- **Zakupy 🛒:** wspólna lista zakupów. Dopisujesz produkty ręcznie (np. „mleko 2 l”, ilość oddzieli się sama), odhaczasz kupione, a składniki przepisu dodasz jednym przyciskiem. Lista synchronizuje się między telefonami tak samo jak plan.
 - **Asystent ✨:** napisz albo podyktuj np. *„weź z Cookidoo przepis na racuchy z jabłkami i dodaj na sobotę na śniadanie”*. Claude wyszuka przepis w internecie, przeczyta stronę, spisze składniki i kroki, policzy kalorie i doda danie do planu. Zanim cokolwiek się zapisze, widzisz podgląd.
 - **Zrzuty ekranu:** przepis z Cookidoo widoczny tylko po zalogowaniu? Zrób zrzuty ekranu (składniki i kroki), dodaj je w Asystencie (📷), a Claude odczyta z nich przepis, policzy kalorie i doda go do bazy.
 - **Kalorie:** wartości są liczone na 1 porcję dorosłego. Każda osoba ma swój mnożnik porcji (Tata 1,0, Mama 0,8, Igor 0,45) i dzienny cel kcal. Można to zmienić w Ustawieniach.
@@ -62,7 +63,7 @@ Po otwarciu linku na jej telefonie aplikacja skonfiguruje się sama. Link zawier
 Dane to zwykły plik JSON w repo, więc możesz poprosić Claude (np. w Claude Code) *„dodaj do jadlospis.json przepis na leczo i wstaw na czwartek na obiad”*.
 Po pushu oba telefony pobiorą zmiany przy następnej synchronizacji.
 
-Format: `recipes`, `plan` i `members` to słowniki `id → obiekt`, każdy obiekt ma `updatedAt` (ms). Typy są w `src/types.ts`.
+Format: `recipes`, `plan`, `members` i `shopping` to słowniki `id → obiekt`, każdy obiekt ma `updatedAt` (ms). Typy są w `src/types.ts`.
 
 ## Uruchomienie lokalne
 
@@ -90,6 +91,7 @@ src/
    ├─ PlanSheets.tsx          # dodawanie i edycja posiłku w planie
    ├─ Recipes.tsx             # lista, szczegóły i edytor przepisu
    ├─ AssistantView.tsx       # asystent AI
+   ├─ ShoppingView.tsx        # wspólna lista zakupów
    ├─ SettingsView.tsx        # rodzina, synchronizacja, klucz API, kopia
    └─ ui.tsx                  # wspólne elementy
 ```
