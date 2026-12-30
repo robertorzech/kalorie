@@ -1,8 +1,12 @@
-// Stan aplikacji zapisany w localStorage. Adres dzielimy z Jadłospisem, stąd prefiks "nawyki:".
+// Stan aplikacji. PWA zapisuje go w localStorage (adres dzielimy z Jadłospisem, stąd prefiks "nawyki:"),
+// a artefakt na claude.ai w swojej bazie (cloud.ts); lokalnie trzyma wtedy tylko minutnik.
 import { useSyncExternalStore } from 'react';
 import { today } from '../../src/lib/dates';
+import * as cloud from './cloud';
 import { COLORS } from './look';
 import type { Data, Habit, Schedule, Timer } from './types';
+
+export const IS_ARTIFACT = import.meta.env.MODE === 'artefakt';
 
 const DATA_KEY = 'nawyki:data:v1';
 const TIMER_KEY = 'nawyki:timer:v1';
@@ -47,10 +51,15 @@ export function parseData(raw: string): Data {
   return { version: 1, habits, log };
 }
 
-type State = { data: Data; timer: Timer | null; saveError: boolean };
+type State = { data: Data; timer: Timer | null; saveError: boolean; status: cloud.Status };
 
 function read<T>(key: string, parse: (raw: string) => T): T | null {
-  const raw = localStorage.getItem(key);
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(key);
+  } catch {
+    /* pamięć przeglądarki wyłączona */
+  }
   if (!raw) return null;
   try {
     return parse(raw);
@@ -62,30 +71,45 @@ function read<T>(key: string, parse: (raw: string) => T): T | null {
 }
 
 const load = (): State => ({
-  data: read(DATA_KEY, parseData) ?? starterData(),
+  data: IS_ARTIFACT ? { version: 1, habits: [], log: {} } : (read(DATA_KEY, parseData) ?? starterData()),
   timer: read(TIMER_KEY, (r) => JSON.parse(r) as Timer | null),
   saveError: false,
+  status: IS_ARTIFACT ? 'loading' : 'ready',
 });
 
 let state = load();
 const listeners = new Set<() => void>();
 
-function set(patch: Partial<State>) {
-  state = { ...state, ...patch, saveError: false };
-  try {
-    localStorage.setItem(DATA_KEY, JSON.stringify(state.data));
-    localStorage.setItem(TIMER_KEY, JSON.stringify(state.timer));
-  } catch {
-    state = { ...state, saveError: true };
-  }
+function show(patch: Partial<State>) {
+  state = { ...state, ...patch };
   listeners.forEach((l) => l());
+}
+
+function set(patch: Partial<State>) {
+  let saveError = false;
+  const next = { ...state, ...patch };
+  try {
+    localStorage.setItem(TIMER_KEY, JSON.stringify(next.timer));
+    if (!IS_ARTIFACT) localStorage.setItem(DATA_KEY, JSON.stringify(next.data));
+  } catch {
+    saveError = !IS_ARTIFACT;
+  }
+  show({ ...patch, saveError });
+}
+
+if (IS_ARTIFACT) {
+  cloud.connect({
+    onData: (json) => show({ data: parseData(json) }),
+    onStatus: (status) => show({ status }),
+    onWriteError: () => show({ saveError: true }),
+  });
 }
 
 // Druga karta z tą samą aplikacją.
 window.addEventListener('storage', (e) => {
   if (e.key !== DATA_KEY && e.key !== TIMER_KEY) return;
-  state = load();
-  listeners.forEach((l) => l());
+  const { data, timer } = load();
+  show(IS_ARTIFACT ? { timer } : { data, timer });
 });
 
 export function useStore(): State {
@@ -103,12 +127,14 @@ export function setDone(id: string, day: string, done: boolean) {
   const dates = done ? [...rest, day].sort() : rest;
   const timer = done && state.timer?.habitId === id && state.timer.date === day ? null : state.timer;
   set({ data: { ...state.data, log: { ...state.data.log, [id]: dates } }, timer });
+  if (IS_ARTIFACT) cloud.writeDone(id, day, done);
 }
 
 export function saveHabit(h: Habit) {
   const { habits } = state.data;
   const exists = habits.some((x) => x.id === h.id);
   set({ data: { ...state.data, habits: exists ? habits.map((x) => (x.id === h.id ? h : x)) : [...habits, h] } });
+  if (IS_ARTIFACT) cloud.writeHabit(h, !exists);
 }
 
 export function deleteHabit(id: string) {
@@ -118,6 +144,7 @@ export function deleteHabit(id: string) {
     data: { ...state.data, habits: state.data.habits.filter((h) => h.id !== id), log },
     timer: state.timer?.habitId === id ? null : state.timer,
   });
+  if (IS_ARTIFACT) cloud.writeDelete(id);
 }
 
 export function replaceData(data: Data) {

@@ -6,7 +6,7 @@ import { HabitForm } from './HabitForm';
 import { COLORS } from './look';
 import { Progress } from './Progress';
 import { Settings } from './Settings';
-import { finishTimerIfElapsed, timerLeft, useStore } from './store';
+import { finishTimerIfElapsed, IS_ARTIFACT, timerLeft, useStore } from './store';
 import { clock, TimerSheet } from './TimerSheet';
 import { Today } from './Today';
 import type { Habit } from './types';
@@ -17,13 +17,25 @@ const TABS = [
   { id: 'progress', label: 'Postępy', icon: LayoutGrid },
   { id: 'settings', label: 'Ustawienia', icon: Cog },
 ] as const;
+// W artefakcie dane są na koncie Claude, więc kopia i instalacja PWA nie mają zastosowania.
+const VISIBLE_TABS = TABS.filter((t) => !IS_ARTIFACT || t.id !== 'settings');
+
+const STATUS_TEXT = {
+  loading: 'Wczytuję nawyki…',
+  slow: 'Nie mogę połączyć się z danymi. Próbuję dalej, sprawdź internet.',
+  off: 'Nie mam dostępu do zapisanych nawyków. Zaloguj się do Claude i otwórz stronę ponownie.',
+};
 
 type Open = { view: 'detail'; id: string } | { view: 'form'; habit: Habit; isNew: boolean } | { view: 'timer' } | null;
 
-export default function App() {
-  const { data, timer, saveError } = useStore();
-  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('today');
-  const [open, setOpen] = useState<Open>(null);
+export type View = { tab: (typeof TABS)[number]['id']; open: Open };
+
+/** `restored` i `keep` przenoszą otwarty widok przez przeładowanie po nowej wersji artefaktu. */
+export default function App({ restored, keep }: { restored?: Partial<View>; keep?: (v: View) => void }) {
+  const { data, timer, saveError, status } = useStore();
+  const [tab, setTab] = useState<View['tab']>(restored?.tab ?? 'today');
+  const [open, setOpen] = useState<Open>(restored?.open ?? null);
+  useEffect(() => keep?.({ tab, open }), [keep, tab, open]);
   const [today, setToday] = useState(todayISO);
   const [, tick] = useState(0);
   const running = timer !== null && timer.endsAt !== null;
@@ -70,7 +82,7 @@ export default function App() {
             <h1>{TABS.find((t) => t.id === tab)!.label}</h1>
             {tab === 'today' && <p>{longDate(today)}</p>}
           </div>
-          {tab !== 'settings' && (
+          {tab !== 'settings' && status === 'ready' && (
             <button className="round add" onClick={add} aria-label="Dodaj nawyk">
               <Plus size={24} />
             </button>
@@ -78,13 +90,18 @@ export default function App() {
         </header>
         {saveError && (
           <p className="alert" role="alert">
-            Nie udało się zapisać zmian na urządzeniu. Zapisz kopię w Ustawieniach i zwolnij miejsce.
+            {IS_ARTIFACT ? 'Ostatnia zmiana się nie zapisała. Sprawdź internet i spróbuj jeszcze raz.' : 'Nie udało się zapisać zmian na urządzeniu. Zapisz kopię w Ustawieniach i zwolnij miejsce.'}
           </p>
         )}
-        {tab === 'today' && (
+        {status !== 'ready' && (
+          <p className="empty" role="status">
+            {STATUS_TEXT[status]}
+          </p>
+        )}
+        {status === 'ready' && tab === 'today' && (
           <Today data={data} timer={timer} today={today} onOpen={(id) => setOpen({ view: 'detail', id })} onTimer={() => setOpen({ view: 'timer' })} onAdd={add} />
         )}
-        {tab === 'progress' && <Progress data={data} today={today} onOpen={(id) => setOpen({ view: 'detail', id })} />}
+        {status === 'ready' && tab === 'progress' && <Progress data={data} today={today} onOpen={(id) => setOpen({ view: 'detail', id })} />}
         {tab === 'settings' && <Settings />}
       </main>
 
@@ -97,7 +114,7 @@ export default function App() {
       )}
 
       <nav className="tabs">
-        {TABS.map(({ id, label, icon: Icon }) => (
+        {VISIBLE_TABS.map(({ id, label, icon: Icon }) => (
           <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>
             <Icon size={24} aria-hidden />
             {label}
@@ -120,7 +137,8 @@ export default function App() {
       {open?.view === 'form' && (
         <HabitForm
           key="form"
-          initial={open.habit}
+          habit={open.habit}
+          onChange={(habit) => setOpen({ ...open, habit })}
           isNew={open.isNew}
           onClose={open.isNew ? close : () => setOpen({ view: 'detail', id: open.habit.id })}
           onSaved={open.isNew ? close : () => setOpen({ view: 'detail', id: open.habit.id })}

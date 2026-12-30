@@ -70,6 +70,9 @@ W katalogu `nawyki/` jest osobna aplikacja PWA do nawyków dziennych i tygodniow
 `https://robertorzech.github.io/kalorie/nawyki/`. Dane trzyma tylko na telefonie (localStorage); kopię zapisuje się i wczytuje w Ustawieniach.
 Lokalnie: `npm run dev:nawyki` → `http://localhost:5174/nawyki/`.
 
+`npm run build:artefakt` buduje tę samą aplikację jako jeden plik `dist-artefakt/index.html` do opublikowania jako artefakt na claude.ai.
+Tam dane są w prywatnej bazie artefaktu (`nawyki/src/cloud.ts`), a nie w telefonie.
+
 ## Uruchomienie lokalne
 
 ```bash

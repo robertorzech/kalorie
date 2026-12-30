@@ -8,6 +8,8 @@
   --danger: light-dark(#b3122b, #ff7a8a);
   --on: light-dark(#ffffff, #101012);
 }
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
 
 * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; -webkit-tap-highlight-color: transparent; }
 html, body, #root { height: 100%; }
@@ -175,7 +177,7 @@ legend { font-weight: 700; margin-bottom: 10px; }
 .settings p { color: var(--muted); }
 .settings .confirm p { color: var(--ink); }
 
-.tabs { display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px 0 calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--raised); }
+.tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 6px 0 calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--raised); }
 .tabs button { display: grid; justify-items: center; gap: 3px; padding: 6px 0; font-size: 13px; font-weight: 550; color: var(--muted); }
 .tabs [aria-current] { color: var(--ink); }
 

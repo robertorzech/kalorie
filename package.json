@@ -7,6 +7,7 @@
     "dev": "vite",
     "dev:nawyki": "vite --config nawyki/vite.config.ts",
     "build": "tsc -b && vite build && vite build --config nawyki/vite.config.ts",
+    "build:artefakt": "tsc -b && vite build --config nawyki/vite.config.ts --mode artefakt",
     "preview": "vite preview --host"
   },
   "dependencies": {

@@ -21,12 +21,11 @@ function Stepper({ label, value, min, max, step = 1, text, onChange }: { label: 
   );
 }
 
-type Props = { initial: Habit; isNew: boolean; onClose: () => void; onSaved: () => void; onDeleted: () => void };
+type Props = { habit: Habit; onChange: (h: Habit) => void; isNew: boolean; onClose: () => void; onSaved: () => void; onDeleted: () => void };
 
-export function HabitForm({ initial, isNew, onClose, onSaved, onDeleted }: Props) {
-  const [h, setH] = useState(initial);
+export function HabitForm({ habit: h, onChange, isNew, onClose, onSaved, onDeleted }: Props) {
   const [confirming, setConfirming] = useState(false);
-  const patch = (p: Partial<Habit>) => setH((x) => ({ ...x, ...p }));
+  const patch = (p: Partial<Habit>) => onChange({ ...h, ...p });
   const s = h.schedule;
 
   const submit = (e: FormEvent) => {
@@ -91,7 +90,7 @@ export function HabitForm({ initial, isNew, onClose, onSaved, onDeleted }: Props
         {!isNew &&
           (confirming ? (
             <div className="confirm">
-              <p>Usunąć „{initial.name}” razem z całą historią? Tego nie da się cofnąć.</p>
+              <p>Usunąć „{h.name}” razem z całą historią? Tego nie da się cofnąć.</p>
               <button type="button" className="btn" onClick={() => setConfirming(false)}>
                 Zostaw
               </button>
