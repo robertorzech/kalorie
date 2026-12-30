@@ -13,6 +13,7 @@ import {
   type ShoppingItem,
 } from '../types';
 import { ConflictError, readFile, writeFile } from './github';
+import { normalizeName } from './categories';
 
 const DATA_KEY = 'jadlospis:data:v1';
 const SETTINGS_KEY = 'jadlospis:settings:v1';
@@ -37,7 +38,7 @@ type State = {
 };
 
 function emptyData(): SharedData {
-  return { version: 1, recipes: {}, plan: {}, members: { ...DEFAULT_MEMBERS }, shopping: {} };
+  return { version: 1, recipes: {}, plan: {}, members: { ...DEFAULT_MEMBERS }, shopping: {}, shoppingCats: {} };
 }
 
 function loadJSON<T>(key: string): T | null {
@@ -113,6 +114,7 @@ export function mergeData(a: SharedData, b: SharedData): SharedData {
     plan: mergeMap(a.plan, b.plan),
     members: mergeMap(a.members, b.members),
     shopping: mergeMap(a.shopping, b.shopping),
+    shoppingCats: mergeMap(a.shoppingCats, b.shoppingCats),
   };
 }
 
@@ -205,6 +207,18 @@ export function addShopping(entries: { name: string; qty?: string; recipeId?: st
   );
 }
 
+/** Ręczna zmiana kategorii: zapisuje ją przy pozycji i zapamiętuje dla tej nazwy produktu. */
+export function setShoppingCategory(item: ShoppingItem, category: string) {
+  const data = state.data;
+  const now = Date.now();
+  const key = normalizeName(item.name);
+  setData({
+    ...data,
+    shopping: { ...data.shopping, [item.id]: { ...item, category, updatedAt: now } },
+    shoppingCats: { ...data.shoppingCats, [key]: { id: key, category, updatedAt: now } },
+  });
+}
+
 export function deleteShopping(ids: string[]) {
   const items = ids.map((id) => state.data.shopping[id]).filter(Boolean);
   upsertShopping(items.map((it) => ({ ...it, deleted: true })));
@@ -222,6 +236,7 @@ export function replaceAllData(d: SharedData) {
       plan: bump(d.plan),
       members: bump(d.members),
       shopping: bump(d.shopping),
+      shoppingCats: bump(d.shoppingCats),
     }),
   );
 }
