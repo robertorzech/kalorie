@@ -64,6 +64,12 @@ Po pushu oba telefony pobiorą zmiany przy następnej synchronizacji.
 
 Format: `recipes`, `plan` i `members` to słowniki `id → obiekt`, każdy obiekt ma `updatedAt` (ms). Typy są w `src/types.ts`.
 
+## Druga aplikacja: Nawyki
+
+W katalogu `nawyki/` jest osobna aplikacja PWA do nawyków dziennych i tygodniowych. Publikuje się razem z Jadłospisem pod adresem
+`https://robertorzech.github.io/kalorie/nawyki/`. Dane trzyma tylko na telefonie (localStorage); kopię zapisuje się i wczytuje w Ustawieniach.
+Lokalnie: `npm run dev:nawyki` → `http://localhost:5174/nawyki/`.
+
 ## Uruchomienie lokalne
 
 ```bash

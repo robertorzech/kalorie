@@ -5,12 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "dev:nawyki": "vite --config nawyki/vite.config.ts",
+    "build": "tsc -b && vite build && vite build --config nawyki/vite.config.ts",
     "preview": "vite preview --host"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
+    "@fontsource-variable/onest": "^6.0.1",
     "idb": "^8.0.0",
+    "lucide-react": "^1.96.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
