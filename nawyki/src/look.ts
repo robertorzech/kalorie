@@ -3,8 +3,10 @@ import {
   Moon, PenLine, PersonStanding, PiggyBank, Sparkles, Sun, Target, Waves, type LucideIcon,
 } from 'lucide-react';
 
-/** Kolory dobrane tak, żeby biały tekst był na nich czytelny. */
+/** Kolory na jasny motyw: biały tekst jest na nich czytelny. */
 export const COLORS = ['#2468e5', '#d9540b', '#c9308a', '#178a52', '#7443e6', '#0b8390', '#d92d45', '#a06a00'];
+/** Te same kolory w wersji na ciemny motyw, z ciemnym tekstem. */
+export const DARK_COLORS = ['#5b9dff', '#ff9142', '#f56fbd', '#35d48e', '#a58bff', '#28d0dc', '#ff7182', '#fbc02d'];
 export const COLOR_NAMES = ['Niebieski', 'Pomarańczowy', 'Różowy', 'Zielony', 'Fioletowy', 'Turkusowy', 'Czerwony', 'Złoty'];
 
 export const ICONS: Record<string, { icon: LucideIcon; label: string }> = {

@@ -1,10 +1,10 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { Check, X } from 'lucide-react';
 import { addDays, dayName, fromISO, shortDate, weekDays, weekStart } from '../../src/lib/dates';
-import { ICONS } from './look';
+import { COLORS, DARK_COLORS, ICONS } from './look';
 import type { Habit } from './types';
 
-export const tint = (color: string) => ({ '--c': color }) as CSSProperties;
+export const tint = (color: string) => ({ '--c': `light-dark(${color}, ${DARK_COLORS[COLORS.indexOf(color)] ?? color})` }) as CSSProperties;
 
 /** Data do przeczytania, np. "Środa, 30 gru". */
 export const longDate = (day: string) => `${dayName(day)}, ${shortDate(day)}`;
